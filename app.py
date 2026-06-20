@@ -49,6 +49,10 @@ PASSWORD_TEST = "21/10"      # Test - sẽ tắt khi có lệnh
 def index():
     return render_template('index.html')
 
+@app.route('/admin')
+def admin():
+    return render_template('admin.html')
+
 # API: Kiểm tra password
 @app.route('/api/verify-password', methods=['POST'])
 def verify_password():
@@ -121,7 +125,7 @@ def save_message():
     except Exception as e:
         return jsonify({'success': False, 'message': f'Lỗi: {str(e)}'}), 500
 
-# API: Lấy dữ liệu (chỉ admin - password 21/10 - có thể tắt)
+# API: Lấy dữ liệu (chỉ admin - password 21/10)
 @app.route('/api/get-data', methods=['POST'])
 def get_data():
     data = request.json
@@ -153,5 +157,34 @@ def get_data():
     except Exception as e:
         return jsonify({'success': False, 'message': f'Lỗi: {str(e)}'}), 500
 
+# API: Xóa entry (chỉ admin)
+@app.route('/api/delete-entry', methods=['POST'])
+def delete_entry():
+    data = request.json
+    password = data.get('password', '')
+    entry_type = data.get('type', '')  # 'date' hoặc 'message'
+    entry_id = data.get('id', '')
+    
+    if password != PASSWORD_TEST:
+        return jsonify({'success': False, 'message': 'Không có quyền!'}), 401
+    
+    try:
+        conn = get_db()
+        c = conn.cursor()
+        
+        if entry_type == 'date':
+            c.execute('DELETE FROM dates WHERE id = ?', (entry_id,))
+        elif entry_type == 'message':
+            c.execute('DELETE FROM messages WHERE id = ?', (entry_id,))
+        else:
+            return jsonify({'success': False, 'message': 'Loại không hợp lệ!'}), 400
+        
+        conn.commit()
+        conn.close()
+        
+        return jsonify({'success': True, 'message': 'Đã xóa rồi!'})
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'Lỗi: {str(e)}'}), 500
+
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=False, host='0.0.0.0', port=5000)
